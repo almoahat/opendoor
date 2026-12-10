@@ -4,6 +4,17 @@ Fair office hours from your phone. Students join a queue from an app, get a push
 
 Personal project. Not affiliated with Zoom.
 
+## Status
+
+| Milestone | State |
+| --- | --- |
+| M1 Foundation and SDK spike | Done: monorepo, CI, API deployed to ECS Fargate, Zoom call from an iPhone dev build |
+| M2 Queue core and outbox | In progress: schema and migrations, `/ready`, join and leave routes |
+| M3 Staff dashboard | Not started |
+| M4 Student app and push | Not started |
+| M5 Video calls | Not started |
+| M6 Load test, tracing, demo | Not started |
+
 ## Why
 
 Office hours are often a crowded line or a free-for-all chat. Students with jobs or caregiving can't sit and watch a screen, and the loudest person tends to go first. OpenDoor is built around a few commitments:
@@ -66,7 +77,7 @@ flowchart LR
 ## Repository layout
 
 ```
-apps/api         Hono API, Drizzle schema and migrations, Dockerfile
+apps/api         Hono API, Drizzle schema and migrations, seed script, Dockerfile
 apps/mobile      Expo app (student side)
 packages/shared  Zod schemas shared by every app
 infra            AWS CDK stack (VPC, ECS Fargate, logs)
@@ -81,8 +92,20 @@ pnpm install
 docker compose up -d                          # local Postgres
 cp apps/api/.env.example apps/api/.env        # then fill in the values
 pnpm --filter @opendoor/api db:migrate
+pnpm --filter @opendoor/api db:seed
 pnpm --filter @opendoor/api dev               # API on http://localhost:4000
 curl http://localhost:4000/ready              # {"status":"ok"} when the database is reachable
+```
+
+The seed creates a demo session (join code `DEMO`, one TA, three students) and prints the user IDs. It wipes local data first and refuses to run against anything but a localhost database.
+
+Sign-in isn't built yet. In local development the API trusts an `X-User-Id` header, so pass one of the seeded IDs:
+
+```bash
+curl -X POST http://localhost:4000/office-hours/DEMO/queue \
+  -H "X-User-Id: <a student id>" -H "Content-Type: application/json" \
+  -d '{"question":"Help with recursion"}'
+# 201 {"id":"...","status":"waiting","position":1,...}
 ```
 
 The mobile app needs an Expo development build (Expo Go can't load the Zoom SDK). On an iPhone, with Xcode installed:

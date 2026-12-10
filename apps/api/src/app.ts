@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { sql } from "drizzle-orm";
 import type { Db } from "./db/client";
+import { queueRoutes } from "./routes/queue";
 
 export function createApp({ db }: { db: Db }) {
   const app = new Hono();
@@ -18,5 +19,6 @@ export function createApp({ db }: { db: Db }) {
     }
   });
 
+  app.route("/", queueRoutes(db));
   return app;
 }
